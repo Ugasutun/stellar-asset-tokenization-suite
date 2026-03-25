@@ -25,6 +25,35 @@ The Stellar Disaster Relief Platform leverages Stellar's fast, low-cost blockcha
    - `cash_transfer.rs` - Conditional transfers with spending rules
    - `supply_chain_tracker.rs` - Aid shipment tracking with geolocation
    - `anti_fraud.rs` - Pattern detection and fraud prevention
+   - `custody_validator.rs` - Custody verification oracle for physical RWA backing
+
+## 🔒 Custody Verification Oracle (RWA Asset Backing)
+
+The platform includes a comprehensive custody verification oracle system for real-world assets (RWAs):
+
+### Supported Asset Types
+
+| Asset Type | Verification Methods |
+|------------|----------------------|
+| **Real Estate** | Property deed verification, title insurance status, rental income proof, inspection reports, satellite imagery |
+| **Precious Metals** | Vault audit certificates, purity assays, weight verification, chain-of-custody, IoT sensors |
+| **Art/Collectibles** | Provenance documentation, condition reports, insurance appraisals, exhibition history |
+| **Commodities** | Warehouse receipts, quality grading, environmental certifications |
+| **Invoice** | Debtor confirmation, payment history, credit insurance |
+
+### Key Features
+
+- **Multi-Sig Verification**: 3-of-5 custodian signatures for high-value assets
+- **50+ Global Custodians**: Support for verified custodians across multiple jurisdictions
+- **Dispute Resolution**: Bond staking mechanism with sub-1 hour resolution
+- **Automated Monitoring**: Real-time alerts for expired attestations and custody failures
+- **Insurance Integration**: Automatic claim triggers on custody failure
+- **Cryptographic Proofs**: Merkle proofs, ZK proofs, IoT data, satellite imagery
+
+### SDK Components
+
+- `sdk/src/custody.ts` - Core custody operations (register, submit, verify, dispute)
+- `sdk/src/custodyMonitoring.ts` - Automated monitoring and insurance integration
 
 2. **TypeScript SDK**
    - Client libraries for all contract interactions
@@ -159,6 +188,12 @@ npx ts-node examples/medical-supply-chain.ts
 
 # Merchant onboarding
 npx ts-node examples/merchant-onboarding.ts
+
+# Gold vault verification (RWA custody)
+npx ts-node examples/gold-vault-verification.ts
+
+# Property inspection (Real estate RWA)
+npx ts-node examples/property-inspection.ts
 ```
 
 ## 📖 Usage Examples
@@ -244,6 +279,79 @@ const request = sdk.trackerClient.createSupplyChainRequest(
 );
 
 await sdk.trackerClient.createShipment(adminKey, request);
+```
+
+### Custody Verification Oracle (RWA Backing)
+
+```typescript
+import { CustodyClient, CustodyNetworkSDK } from './sdk/src/custody';
+import { createCustodyMonitoring } from './sdk/src/custodyMonitoring';
+
+// Initialize custody client
+const custodyClient = new CustodyClient(config);
+const custodySDK = new CustodyNetworkSDK(config);
+
+// Register a verified custodian
+const custodianId = await custodyClient.registerCustodian(
+  adminKey,
+  {
+    name: 'Swiss Gold Vault AG',
+    jurisdiction: 'Switzerland',
+    license: 'CH-GOLD-2024-001',
+    credentials: ['LBMA Good Delivery', 'ISO 9001']
+  }
+);
+
+// Submit attestation for physical asset
+const attestationId = await custodyClient.submitAttestation(
+  custodianKey,
+  custodianId,
+  {
+    assetId: 'GOLD-VAULT-001',
+    location: 'Swiss Gold Vault, Zurich',
+    condition: 'Excellent - All bars verified',
+    value: '19500000', // $19.5M
+    proofData: {
+      documentHash: '...',
+      timestamp: Math.floor(Date.now() / 1000),
+      iotData: { temperature: 20.5, location: 'VAULT-001' }
+    },
+    assetType: ASSET_TYPE_PRECIOUS_METALS
+  }
+);
+
+// Multi-sig verification (3-of-5)
+const verified = await custodyClient.verifyAttestation(
+  verifierKey,
+  attestationId
+);
+
+// Verify asset backing is current
+const isBacked = await custodyClient.verifyAssetBacking(assetId);
+
+// Get custody history
+const history = await custodyClient.getCustodyHistory(assetId);
+
+// Initiate dispute with bond
+const disputeId = await custodyClient.initiateDispute(
+  challengerKey,
+  {
+    assetId: 'GOLD-VAULT-001',
+    reason: 'Verification discrepancy detected',
+    bond: '10000' // Bond amount
+  }
+);
+
+// Set up automated monitoring
+const monitoring = createCustodyMonitoring(custodyClient, {
+  checkIntervalMs: 3600000,
+  alertThresholds: {
+    expiredAttestationHours: 24,
+    minReputationScore: 70
+  }
+});
+monitoring.trackAsset(assetId);
+monitoring.start();
 ```
 
 ## 🔐 Security Features

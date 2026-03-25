@@ -90,3 +90,42 @@ export const BUSINESS_TYPES = {
   TRANSPORT: 'transport',
   COMMUNICATION: 'communication'
 } as const;
+
+// Export custody-related constants
+export const ASSET_TYPES = {
+  REAL_ESTATE: 0,
+  PRECIOUS_METALS: 1,
+  ART: 2,
+  COMMODITIES: 3,
+  INVOICE: 4
+} as const;
+
+export const CUSTODIAN_STATUS = {
+  PENDING: 0,
+  ACTIVE: 1,
+  SUSPENDED: 2,
+  REVOKED: 3
+} as const;
+
+export const ATTESTATION_STATUS = {
+  PENDING: 0,
+  VERIFIED: 1,
+  DISPUTED: 2,
+  EXPIRED: 3,
+  SLASHED: 4
+} as const;
+
+export const ALERT_TYPES = {
+  EXPIRED_ATTESTATION: 0,
+  MISSING_ATTESTATION: 1,
+  CUSTODIAN_SUSPENDED: 2,
+  VALUE_DEVIATION: 3,
+  INSURANCE_EXPIRED: 4
+} as const;
+
+export const SEVERITY_LEVELS = {
+  LOW: 0,
+  MEDIUM: 1,
+  HIGH: 2,
+  CRITICAL: 3
+} as const;
